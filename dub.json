@@ -7,6 +7,22 @@
 		"Element Green <element@kymorphia.com>"
 	],
 	"libs": [
-		"tag_c"
+		"tag_c",
+		"tag"
+	],
+	"lflags-linux": [
+		"-lstdc++"
+	],
+	"lflags-osx": [
+		"-lc++"
+	],
+	"lflags-freebsd": [
+		"-lc++"
+	],
+	"preBuildCommands-posix": [
+		"$${CXX:-g++} -c -fPIC -std=c++17 `pkg-config --cflags taglib` \"$PACKAGE_DIR/source/taglib_extra.cpp\" -o \"$PACKAGE_DIR/source/taglib_extra.o\""
+	],
+	"sourceFiles-posix": [
+		"source/taglib_extra.o"
 	]
 }

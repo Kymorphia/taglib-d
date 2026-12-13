@@ -133,9 +133,33 @@ bool, int, uint, long, ulong, double, string, string[], and byte[].
 When tags have been changed with TagFile setter methods, the changes can be saved by calling the
 [TagFile.save](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.save.html) method.
 
+#### ID3 tag versions
+
+Formats which use ID3v2 tags (MP3, WAV, AIFF, DSF and DSDIFF) are saved with ID3v2.4 tags by default.
+To write ID3v2.3 tags, which are understood by a wider range of players and devices, pass a
+`TagFileId3Ver` to `TagFile.save`:
+
+```d
+tagFile.save(TagFileId3Ver.V3);
+```
+
+The `TagFile.id3Version` property returns the version of the ID3v2 tag stored in a file (3 or 4, or 0 if there is
+none). Read it before changing any tags to save a file with the same version it was loaded with.
+The version is ignored for formats which do not use ID3v2 tags.
+
+ID3v2.3 has some limits compared to ID3v2.4. Multiple values for a field (such as several artists) are stored
+separated by a null character and not all players show them, the time of day in a date is not saved, and some
+v2.4 only information is dropped.
+
 ## Examples
 
 Examples can be found in the [examples directory](examples/).
+
+### Building
+
+taglib-d includes a small C++ shim (for the ID3 version support), so building it needs a C++ compiler and the
+TagLib development files (`pkg-config` must be able to find `taglib`). The `g++` compiler is used by default, set the
+`CXX` environment variable to use another one. Unit tests can be run with `dub test`.
 
 ### Dub Config
 

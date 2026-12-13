@@ -167,6 +167,22 @@ extern(C) const(TagLib_AudioProperties)* taglib_file_audioproperties(const(TagLi
  */
 extern(C) bool taglib_file_save(TagLib_File* file);
 
+/**
+ * Saves the file to disk like taglib_file_save(), but with the specified ID3v2 version.
+ *
+ * The version can be 3 (ID3v2.3) or 4 (ID3v2.4), any other value is treated as 4. Files which do not use ID3v2 tags
+ * are saved normally and the version is ignored. This is provided by taglib_extra.cpp, it is not part of the TagLib C
+ * API.
+ */
+extern(C) bool taglib_file_save_id3v2(TagLib_File* file, int version_);
+
+/**
+ * Returns the version (3 or 4) of the ID3v2 tag which is stored in the file, or 0 if the file has no ID3v2 tag or
+ * its format does not use them. Call this before changing the tags, because a newly created ID3v2 tag is version 4.
+ * This is provided by taglib_extra.cpp, it is not part of the TagLib C API.
+ */
+extern(C) uint taglib_file_id3v2_version(const(TagLib_File)* file);
+
 /******************************************************************************
  * Tag API
  ******************************************************************************/

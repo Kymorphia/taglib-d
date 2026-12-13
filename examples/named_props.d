@@ -2,12 +2,17 @@
 module named_props;
 
 import std.array : array;
-import std.algorithm : map, max, reduce, sort;
+import std.algorithm : canFind, endsWith, map, max, reduce, sort;
 import std.conv : to;
+import std.file : dirEntries, isDir, SpanMode;
 import std.format : format;
 import std.stdio : writeln;
-import std.string : join;
+import std.string : join, toLower;
 import taglib;
+
+immutable string[] defaultExtensions = [
+  "aac", "aif", "aiff", "ape", "flac", "m4a", "mp3", "ogg", "opus", "wav", "wma",
+];
 
 void main(string[] args)
 {
@@ -18,25 +23,41 @@ void main(string[] args)
   }
 
   // Loop over the filenames
-  foreach (filename; args[1 .. $])
+  foreach (name; args[1 .. $])
   {
-    auto tagFile = new TagFile(filename);
-
-    if (!tagFile.isValid)
+    if (isDir(name))
     {
-      writeln("File '", filename, "' is not a valid TagLib file");
-      continue;
+      foreach (string filename; dirEntries(name, SpanMode.breadth))
+      {
+        auto lowerName = filename.toLower;
+
+        if (defaultExtensions.canFind!(x => lowerName.endsWith(x)))
+          printProps(filename);
+      }
     }
-
-    writeln("Named properties for file '", filename, "'");
-
-    auto propValues = tagFile.getPropValues;
-    auto maxKeyLength = propValues.keys.map!(x => x.length).reduce!max; // Get maximum width of all key names
-
-    propValues.keys.array.sort // Sort the named property keys
-      .map!(key => format("%-*s: %s\n", maxKeyLength, key, propValues[key].length == 1
-      ? propValues[key][0] : propValues[key].to!string)) // Format the key names to lines with the key name and value (use single string values if only 1 value in array)
-      .join // Join the lines
-      .writeln; // Display them
+    else
+      printProps(name);
   }
+}
+
+void printProps(string filename)
+{
+  auto tagFile = new TagFile(filename);
+
+  if (!tagFile.isValid)
+  {
+    writeln("File '", filename, "' is not a valid TagLib file");
+    return;
+  }
+
+  writeln("Named properties for file '", filename, "'");
+
+  auto propValues = tagFile.getPropValues;
+  auto maxKeyLength = reduce!(max)(0L, propValues.keys.map!(x => x.length)); // Get maximum width of all key names
+
+  propValues.keys.array.sort // Sort the named property keys
+    .map!(key => format("%-*s: %s\n", maxKeyLength, key, propValues[key].length == 1
+    ? propValues[key][0] : propValues[key].to!string)) // Format the key names to lines with the key name and value (use single string values if only 1 value in array)
+    .join // Join the lines
+    .writeln; // Display them
 }

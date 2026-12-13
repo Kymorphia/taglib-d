@@ -7,6 +7,13 @@ import taglib.tag_variant;
 
 alias FileType = TagLib_File_Type; /// File type enum
 
+/// ID3 tag version to use when saving
+enum TagFileId3Ver
+{
+  V3 = 3, /// ID3v2.3, understood by the widest range of players and devices
+  V4 = 4, /// ID3v2.4, the TagLib default
+}
+
 /// TagFile class
 class TagFile
 {
@@ -497,12 +504,40 @@ class TagFile
   }
 
   /**
-   * Saves the file to disk.
+   * Saves the file to disk. ID3 tags (MP3, WAV, AIFF, etc) are written as ID3v2.4. Use save(TagFileId3Ver) to write
+   * ID3v2.3 tags instead.
    * Returns: true on success, false otherwise
    */
   bool save()
   {
     return _file ? taglib_file_save(_file) : false;
+  }
+
+  /**
+   * Saves the file to disk using the specified ID3 tag version. This applies to the formats which use ID3v2 tags
+   * (MP3, WAV, AIFF, DSF and DSDIFF), the version is ignored for other formats.
+   *
+   * ID3v2.3 has a few limits compared to ID3v2.4. Multiple values for a field (such as several artists) are stored
+   * separated by a null character and not all players show them, the time of day in a date is not saved, and some
+   * v2.4 only information is dropped.
+   *
+   * Params:
+   *   id3Ver = ID3 tag version to write
+   * Returns: true on success, false otherwise
+   */
+  bool save(TagFileId3Ver id3Ver)
+  {
+    return _file ? taglib_file_save_id3v2(_file, id3Ver) : false;
+  }
+
+  /**
+   * Get the version of the ID3v2 tag stored in the file. Read it before changing tags, so that a file can be saved
+   * with the same version it was loaded with, since a newly created ID3v2 tag is version 4.
+   * Returns: 3 or 4, or 0 if the file has no ID3v2 tag, its format does not use them, or it is not open
+   */
+  @property uint id3Version()
+  {
+    return _file ? taglib_file_id3v2_version(_file) : 0;
   }
 
   /**
