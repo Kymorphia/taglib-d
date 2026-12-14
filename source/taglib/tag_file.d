@@ -9,6 +9,7 @@ import taglib.tag_c;
 import taglib.tag_variant;
 
 alias FileType = TagLib_File_Type; /// File type enum
+/// One entry of a complex property, a map of attribute names to TagVariant values (a picture has several)
 alias ComplexEntry = TagVariant[string];
 
 /// ID3 tag version to use when saving
@@ -70,8 +71,9 @@ class TagFile
   }
 
   /**
-   * Is file open?
-   * Returns: true if file is open, false otherwise
+   * Has the file been opened and not closed yet? This is still true if TagLib could not read the file, use
+   * isValid() to check for that.
+   * Returns: true until close() is called, false otherwise
    */
   bool isOpen() const
   {
@@ -231,7 +233,7 @@ class TagFile
   /**
    * Set title tag.
    * Params:
-   *   val = The title
+   *   val = The title (null is the same as an empty string, which clears it)
    */
   @property void title(string val)
   {
@@ -242,7 +244,7 @@ class TagFile
   /**
    * Set artist tag.
    * Params:
-   *   val = The artist
+   *   val = The artist (null is the same as an empty string, which clears it)
    */
   @property void artist(string val)
   {
@@ -253,7 +255,7 @@ class TagFile
   /**
    * Set album tag.
    * Params:
-   *   val = The album
+   *   val = The album (null is the same as an empty string, which clears it)
    */
   @property void album(string val)
   {
@@ -264,7 +266,7 @@ class TagFile
   /**
    * Set comment tag.
    * Params:
-   *   val = The comment
+   *   val = The comment (null is the same as an empty string, which clears it)
    */
   @property void comment(string val)
   {
@@ -275,7 +277,7 @@ class TagFile
   /**
    * Set genre tag.
    * Params:
-   *   val = The genre
+   *   val = The genre (null is the same as an empty string, which clears it)
    */
   @property void genre(string val)
   {
@@ -332,7 +334,7 @@ class TagFile
    * Get values for a property.
    * Params:
    *   name = Name of the property
-   * Returns: Array of values for the property (can be empty)
+   * Returns: Array of values for the property (empty if the property does not exist)
    */
   string[] prop(string name)
   {
@@ -484,7 +486,8 @@ class TagFile
   }
 
   /**
-   * Set complex properties.
+   * Set a complex property, replacing all of its entries. Entries are added one at a time, so if adding one fails the
+   * entries before it stay in the file.
    * Params:
    *   name = Key name of complex property to assign
    *   entries = Array of complex entries for the property (empty to clear)

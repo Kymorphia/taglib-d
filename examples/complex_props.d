@@ -37,7 +37,7 @@ void main(string[] args)
 
       foreach (i, entry; entryArray)
       {
-        writeln ("  Entry ", i, ":");
+        writeln("  Entry ", i, ":");
 
         foreach (k, v; entry) // Loop over the key/value pairs in the map
           writeln("    ", k, ": ", v);

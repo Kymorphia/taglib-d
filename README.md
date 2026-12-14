@@ -50,12 +50,13 @@ This includes media tags such as:
 [year](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.year.1.html), and
 [track](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.track.1.html).
 
-These properties also have corresponding setters for assigning values for saving tags.
+These properties also have corresponding setters for assigning values for saving tags (a null string is the same
+as an empty one).
 
 Additionally there are these read-only audio properties:
 [length](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.length.html),
-[bitrate](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.bitrate.html),
-[samplerate](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.samplerate.html),
+[bitRate](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.bitRate.html),
+[sampleRate](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.sampleRate.html),
 and [channels](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.channels.html).
 
 ### Named Properties
@@ -65,20 +66,22 @@ This includes the [Basic Properties](#basic-properties) as described in the prev
 as well as additional defined properties, or even custom properties.
 These are provided through the following API methods:
 
-* [TagFile.getPropValues](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getPropValues.html)
+* [TagFile.propValues](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.propValues.html)
   returns an associative array of all text properties offered in a file format independent way.
   Keys are uppercase and can have underscores. All map values are dynamic arrays of unicode strings.
   Most values consist of a single string value, but the API makes it possible to have multiple values.
-* [TagFile.getProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getProp.html)
+* [TagFile.prop](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.prop.html)
   can be used to get the value of a single known property by its key.
   Property values are dynamic arrays of strings, usually just one string value.
-* [TagFile.getPropKeys](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getPropKeys.html) 
+* [TagFile.propKeys](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.propKeys.html)
   returns a list of all the property keys defined for the TagFile.
 
 For setting named properties the following methods can be used:
 
 * [TagFile.setProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.setProp.html)
   can be used to set a single value of a property or clear it (if null is passed as the value).
+* [TagFile.setPropValues](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.setPropValues.html)
+  sets a property to several values at once, or clears it (if an empty array is passed).
 * [TagFile.appendProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.appendProp.html)
   appends a value to the existing values of a named property or clears it (if null is passed as the value).
 
@@ -92,41 +95,46 @@ TagLib also offers an interface for properties with more complex value types.
 
 Complex properties use the [TagVariant](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.html)
 structure to store different values types, described in more detail in the next section.
+A complex property can have several entries (a file can have several pictures, for example).
+Each entry is a `ComplexEntry`, an associative array of attribute names to TagVariant values.
 
 These are the methods which can be used for getting complex properties:
 
-* [TagFile.getComplexPropValues](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getComplexPropValues.html)
+* [TagFile.complexPropValues](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.complexPropValues.html)
   can be used to get all complex properties. It returns an associative array,
-  with the key being the complex property name and the value being another associative array of key/value pairs.
-  The values are stored as TagVariant to utilize different value types.
-* [TagFile.getComplexProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getComplexProp.html)
-  can be used to get a single complex property value, which is returned as an associative array of key/value pairs,
-  with the key being the complex property name, and the value being a TagVariant.
-* [TagFile.getComplexPropKeys](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.getComplexPropKeys.html)
+  with the key being the complex property name and the value being an array of `ComplexEntry`.
+* [TagFile.complexProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.complexProp.html)
+  can be used to get the entries of a single complex property, which are returned as an array of `ComplexEntry`.
+* [TagFile.complexPropKeys](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.complexPropKeys.html)
   returns a dynamic array of all the complex property key names which have values in the TagFile.
 
 The related setter methods for complex properties are described below:
 
 * [TagFile.setComplexProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.setComplexProp.html)
-  can be used to set all the name/value pairs of a single complex property.
+  replaces all the entries of a complex property with an array of `ComplexEntry` (an empty array clears it).
 * [TagFile.appendComplexProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.appendComplexProp.html)
-  is for adding name/value pairs to existing values for a complex property.
+  adds one `ComplexEntry` to a complex property.
+* [TagFile.clearComplexProp](https://www.kymorphia.com/taglib-d/taglib.tag_file.TagFile.clearComplexProp.html)
+  removes all the entries of a complex property.
 
 #### TagVariant
 
 taglib-d uses the [TagVariant](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.html) structure
 to provide a container for storing complex property values. Supported types include:
-bool, int, uint, long, ulong, double, string, string[], and byte[].
+bool, int, uint, long, ulong, double, string, string[], and ubyte[].
 
 `TagVariant` methods and templates:
 
 * A TagVariant can be constructed from a supported D value, using the
   [constructor template](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.this.1.html).
 * It can also be constructed using a C [TagLib_Variant](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.this.2.html)
-  type, but this is mostly just used internally.
+  type, but this is mostly just used internally. The value is copied.
 * The [get](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.get.html)
   and [set](https://www.kymorphia.com/taglib-d/taglib.tag_variant.TagVariant.set.html)
   templates can be used to get and set a TagVariant using D types.
+
+A TagVariant owns a copy of its value (arrays are copied when they are set and when they are read), so it is safe to
+keep and change the original arrays afterwards.
 
 ### Saving
 
@@ -160,6 +168,9 @@ Examples can be found in the [examples directory](examples/).
 taglib-d includes a small C++ shim (for the ID3 version support), so building it needs a C++ compiler and the
 TagLib development files (`pkg-config` must be able to find `taglib`). The `g++` compiler is used by default, set the
 `CXX` environment variable to use another one. Unit tests can be run with `dub test`.
+
+The shim is currently only built automatically on POSIX systems (Linux, macOS, BSD). On Windows the ID3 version
+functions of the shim have to be compiled and linked in separately.
 
 ### Dub Config
 
