@@ -520,19 +520,9 @@ class TagFile
     if (!_file || entry.length == 0)
       return false;
 
-    auto attrs = new TagLib_Complex_Property_Attribute[entry.length];
-    auto attrPtrs = new TagLib_Complex_Property_Attribute*[](entry.length + 1);
-    size_t i;
+    auto attribs = toCAttributes(entry); // GC memory, only used during the call (see toCAttributes)
 
-    foreach (key, val; entry)
-    {
-      attrs[i].key = cast(char*)key.toStringz;
-      attrs[i].value = val.cVariant;
-      attrPtrs[i] = &attrs[i];
-      i++;
-    }
-
-    return taglib_complex_property_set_append(_file, name.toStringz, attrPtrs.ptr);
+    return taglib_complex_property_set_append(_file, name.toStringz, attribs);
   }
 
   /**
