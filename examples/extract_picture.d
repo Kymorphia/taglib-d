@@ -32,10 +32,12 @@ void main(string[] args)
     return;
   }
 
-  auto pictureProps = tagFile.getComplexProp("PICTURE");
+  auto pictures = tagFile.complexProp("PICTURE");
 
-  if (pictureProps.length > 0)
+  if (pictures.length > 0)
   {
+    auto pictureProps = pictures[0];
+
     writeln("PICTURE:");
 
     foreach (k, v; pictureProps) // Loop over the key/value pairs in the PICTURE map

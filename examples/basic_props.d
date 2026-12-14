@@ -32,8 +32,8 @@ void main(string[] args)
     writeln("Year: ", tagFile.year);
     writeln("Track: ", tagFile.track);
     writeln("Length: ", tagFile.length, " seconds");
-    writeln("Bitrate: ", tagFile.bitrate, " kb/s");
-    writeln("Samplerate: ", tagFile.samplerate, " Hz");
+    writeln("Bitrate: ", tagFile.bitRate, " kb/s");
+    writeln("Samplerate: ", tagFile.sampleRate, " Hz");
     writeln("Channels: ", tagFile.channels);
     writeln;
   }

@@ -6,12 +6,18 @@ import taglib.tag_c;
 import taglib.tag_variant;
 
 alias FileType = TagLib_File_Type; /// File type enum
+alias ComplexEntry = TagVariant[string];
 
 /// ID3 tag version to use when saving
 enum TagFileId3Ver
 {
   V3 = 3, /// ID3v2.3, understood by the widest range of players and devices
   V4 = 4, /// ID3v2.4, the TagLib default
+}
+
+shared static this()
+{
+  taglib_set_string_management_enabled(false);
 }
 
 /// TagFile class
@@ -24,8 +30,13 @@ class TagFile
    */
   this(string filename)
   {
-    taglib_set_string_management_enabled(false);
-    _file = taglib_file_new(filename.toStringz);
+    version(Windows)
+    {
+      import std.utf : toUTF16z;
+      _file = taglib_file_new_wchar(filename.toUTF16z);
+    }
+    else
+      _file = taglib_file_new(filename.toStringz);
   }
 
   /**
@@ -36,8 +47,13 @@ class TagFile
    */
   this(string filename, FileType type)
   {
-    taglib_set_string_management_enabled(false);
-    _file = taglib_file_new_type(filename.toStringz, type);
+    version(Windows)
+    {
+      import std.utf : toUTF16z;
+      _file = taglib_file_new_wchar(filename.toUTF16z, type);
+    }
+    else
+      _file = taglib_file_new_type(filename.toStringz, type);
   }
 
   /**
@@ -47,9 +63,50 @@ class TagFile
    */
   this(ubyte[] data)
   {
-    taglib_set_string_management_enabled(false);
     _ioStream = taglib_memory_iostream_new(cast(char*)data.ptr, cast(uint)data.length);
     _file = taglib_file_new_iostream(_ioStream);
+  }
+
+  version (Windows)
+  {
+    import core.stdc.wchar_ : wchar_t;
+
+    /**
+    * Create a TagFile from a filename. The file type will be guessed by TagLib.
+    * Params:
+    *   filename = The name of the file
+    */
+    this(wchar_t[] filename)
+    {
+      _file = taglib_file_new(filename.toStringz);
+    }
+
+    /**
+    * Create a TagFile from a filename. Rather than trying to guess the type it will use the one specified.
+    * Params:
+    *   filename = The name of the file
+    *   type = The file type to use
+    */
+    this(string filename, FileType type)
+    {
+      _file = taglib_file_new_type(filename.toStringz, type);
+    }
+
+    /**
+    * Creates a TagLib file based on filename (Windows wchar_t).  TagLib will try to guess the file
+    * type.
+    *
+    * Returns: null if the file type cannot be determined or the file cannot
+    * be opened.
+    */
+    extern(C) TagLib_File* taglib_file_new_wchar(const(wchar_t)* filename);
+
+
+    /**
+    * Creates a TagLib file based on filename (Windows wchar_t).  Rather than attempting to guess
+    * the type, it will use the one specified by type.
+    */
+    extern(C) TagLib_File* taglib_file_new_type_wchar(const(wchar_t)* filename, TagLib_File_Type type);
   }
 
   ~this()
@@ -58,10 +115,19 @@ class TagFile
   }
 
   /**
+   * Is file open?
+   * Returns: true if file is open, false otherwise
+   */
+  bool isOpen() const
+  {
+    return _file !is null;
+  }
+
+  /**
    * Is file open, readable, and valid information for the Tag/AudioProperties was found.
    * Returns: true if valid, false otherwise
    */
-  bool isValid()
+  bool isValid() const
   {
     return _file && taglib_file_is_valid(_file);
   }
@@ -71,17 +137,20 @@ class TagFile
    */
   void close()
   {
+    if (_file)
+    {
+      taglib_file_free(_file);
+      _file = null;
+    }
+
     if (_ioStream)
     {
       taglib_iostream_free(_ioStream);
       _ioStream = null;
     }
 
-    if (_file)
-    {
-      taglib_file_free(_file);
-      _file = null;
-    }
+    _tag = null;
+    _audioProps = null;
   }
 
   /**
@@ -183,7 +252,7 @@ class TagFile
   /**
    * Get the bitrate of the file in kb/s.
    */
-  @property int bitrate()
+  @property int bitRate()
   {
     return audioProps ? taglib_audioproperties_bitrate(audioProps) : 0;
   }
@@ -191,7 +260,7 @@ class TagFile
   /**
    * Get the sample rate of the file in Hz.
    */
-  @property int samplerate()
+  @property int sampleRate()
   {
     return audioProps ? taglib_audioproperties_samplerate(audioProps) : 0;
   }
@@ -202,140 +271,6 @@ class TagFile
   @property int channels()
   {
     return audioProps ? taglib_audioproperties_channels(audioProps) : 0;
-  }
-
-  /**
-   * A convenience method to get all properties and their values.
-   * Returns: A map keyed by property name with an array of string values for each property
-   */
-  string[][string] getPropValues()
-  {
-    string[][string] propVals;
-
-    foreach(k; getPropKeys)
-      propVals[k] = getProp(k);
-
-    return propVals;
-  }
-
-  /**
-   * Get values for a property.
-   * Params:
-   *   name = Name of the property
-   * Returns: Array of values for the property (can be empty)
-   */
-  string[] getProp(string name)
-  {
-    if (!_file)
-      return [];
-
-    auto cVals = taglib_property_get(_file, name.toStringz);
-    string[] vals;
-
-    if (!cVals)
-      return vals;
-
-    scope(exit) taglib_property_free(cVals);
-
-    for (auto i = 0; cVals[i]; i++)
-      vals ~= cVals[i].fromStringz.idup;
-
-    return vals;
-  }
-
-  /**
-   * Get property keys for a TagFile.
-   * Returns: Array of property keys
-   */
-  string[] getPropKeys()
-  {
-    if (!_file)
-      return [];
-
-    auto cKeys = taglib_property_keys(_file);
-    string[] keys;
-
-    if (!cKeys)
-      return keys;
-
-    scope(exit) taglib_property_free(cKeys);
-
-    for (auto i = 0; cKeys[i]; i++)
-      keys ~= cKeys[i].fromStringz.idup;
-
-    return keys;
-  }
-
-  /**
-   * A convenience method to get all complex properties and their values.
-   * Returns: A map keyed by complex property name with an associative array of property names and TagVariant values
-   */
-  TagVariant[string][string] getComplexPropValues()
-  {
-    TagVariant[string][string] propVals;
-
-    foreach(k; getComplexPropKeys)
-      propVals[k] = getComplexProp(k);
-
-    return propVals;
-  }
-
-  /**
-   * Get a complex property value.
-   * Params:
-   *   name = Name of property to get
-   * Returns: Complex property map of key names to TagVariant values
-   */
-  TagVariant[string] getComplexProp(string name)
-  {
-    TagVariant[string] propValues;
-
-    if (!_file)
-      return propValues;
-
-    TagLib_Complex_Property_Attribute*** maps = taglib_complex_property_get(_file, name.toStringz);
-
-    if (!maps)
-      return propValues;
-
-    scope(exit) taglib_complex_property_free(maps);
-
-    for (auto i = 0; maps[i]; i++)
-    {
-      auto attribs = maps[i];
-
-      for (auto i2 = 0; attribs[i2]; i2++)
-      {
-        auto attr = attribs[i2];
-        auto keyName = attr.key.fromStringz.idup;
-        propValues[keyName] = TagVariant(attr.value);
-      }
-    }
-
-    return propValues;
-  }
-
-  /**
-   * Get complex property keys for a TagFile.
-   * Returns: Array of complex property keys
-   */
-  @property string[] getComplexPropKeys()
-  {
-    if (!_file)
-      return [];
-
-    auto cKeys = taglib_complex_property_keys(_file);
-    string[] keys;
-
-    if (!cKeys)
-      return keys;
-
-    scope(exit) taglib_complex_property_free_keys(cKeys);
-
-    for (auto i = 0; cKeys[i]; i++)
-      keys ~= cKeys[i].fromStringz.idup;
-
-    return keys;
   }
 
   /**
@@ -416,6 +351,68 @@ class TagFile
   }
 
   /**
+   * Get property keys for a TagFile.
+   * Returns: Array of property keys
+   */
+  string[] propKeys()
+  {
+    if (!_file)
+      return [];
+
+    auto cKeys = taglib_property_keys(_file);
+    string[] keys;
+
+    if (!cKeys)
+      return keys;
+
+    scope(exit) taglib_property_free(cKeys);
+
+    for (auto i = 0; cKeys[i]; i++)
+      keys ~= cKeys[i].fromStringz.idup;
+
+    return keys;
+  }
+
+  /**
+   * Get values for a property.
+   * Params:
+   *   name = Name of the property
+   * Returns: Array of values for the property (can be empty)
+   */
+  string[] prop(string name)
+  {
+    if (!_file)
+      return [];
+
+    auto cVals = taglib_property_get(_file, name.toStringz);
+    string[] vals;
+
+    if (!cVals)
+      return vals;
+
+    scope(exit) taglib_property_free(cVals);
+
+    for (auto i = 0; cVals[i]; i++)
+      vals ~= cVals[i].fromStringz.idup;
+
+    return vals;
+  }
+
+  /**
+   * A convenience method to get all properties and their values.
+   * Returns: A map keyed by property name with an array of string values for each property
+   */
+  string[][string] propValues()
+  {
+    string[][string] propVals;
+
+    foreach(k; propKeys)
+      propVals[k] = prop(k);
+
+    return propVals;
+  }
+
+  /**
    * Set a property or clear it.
    * Params:
    *   name = Name of property
@@ -424,7 +421,24 @@ class TagFile
   void setProp(string name, string value)
   {
     if (_file)
-      taglib_property_set(_file, name.toStringz, value.toStringz);
+      taglib_property_set(_file, name.toStringz, value is null ? null : value.toStringz);
+  }
+
+  /**
+   * Set a property or clear it. Allows for multiple values to be assigned.
+   * Params:
+   *   name = Name of property
+   *   values = Array of values to assign (empty to clear it)
+   */
+  void setPropValues(string name, const(string)[] values)
+  {
+    if (_file)
+    {
+      setProp(name, cast(string)null);
+
+      foreach (v; values)
+        appendProp(name, v);
+    }
   }
 
   /**
@@ -436,71 +450,145 @@ class TagFile
   void appendProp(string name, string value)
   {
     if (_file)
-      taglib_property_set_append(_file, name.toStringz, value.toStringz);
+      taglib_property_set_append(_file, name.toStringz, value is null ? null : value.toStringz);
+  }
+
+  /**
+   * Get complex property keys for a TagFile.
+   * Returns: Array of complex property keys
+   */
+  string[] complexPropKeys()
+  {
+    if (!_file)
+      return [];
+
+    auto cKeys = taglib_complex_property_keys(_file);
+    string[] keys;
+
+    if (!cKeys)
+      return keys;
+
+    scope(exit) taglib_complex_property_free_keys(cKeys);
+
+    for (auto i = 0; cKeys[i]; i++)
+      keys ~= cKeys[i].fromStringz.idup;
+
+    return keys;
+  }
+
+  /**
+   * Get a complex property value.
+   * Params:
+   *   name = Name of property to get
+   * Returns: Array of complex entries for the complex property or an empty array
+   */
+  ComplexEntry[] complexProp(string name)
+  {
+    ComplexEntry[] propEntries;
+
+    if (!_file)
+      return propEntries;
+
+    TagLib_Complex_Property_Attribute*** maps = taglib_complex_property_get(_file, name.toStringz);
+
+    if (!maps)
+      return propEntries;
+
+    scope(exit) taglib_complex_property_free(maps);
+
+    for (auto i = 0; maps[i]; i++)
+    {
+      auto attribs = maps[i];
+      ComplexEntry entry;
+
+      for (auto i2 = 0; attribs[i2]; i2++)
+      {
+        auto attr = attribs[i2];
+        auto keyName = attr.key.fromStringz.idup;
+        entry[keyName] = TagVariant(attr.value);
+      }
+
+      propEntries ~= entry;
+    }
+
+    return propEntries;
+  }
+
+  /**
+   * A convenience method to get all complex properties and their values.
+   * Returns: A map keyed by the property name with an array of ComplexEntry as the values
+   */
+  ComplexEntry[][string] complexPropValues()
+  {
+    ComplexEntry[][string] propVals;
+
+    foreach(k; complexPropKeys)
+      propVals[k] = complexProp(k);
+
+    return propVals;
   }
 
   /**
    * Set complex properties.
    * Params:
    *   name = Key name of complex property to assign
-   *   values = Associative array of string keys and TagVariant structure values or null to clear
+   *   entries = Array of complex entries for the property (empty to clear)
    * Returns: true on success, false otherwise
    */
-  bool setComplexProp(string name, TagVariant[string] values)
+  bool setComplexProp(string name, ComplexEntry[] entries)
   {
     if (!_file)
       return false;
 
-    if (values.length == 0)
-    {
-      taglib_complex_property_set(_file, name.toStringz, null);
+    if (!taglib_complex_property_set(_file, name.toStringz, null))
+      return false;
+
+    if (entries.length == 0)
       return true;
-    }
 
-    TagLib_Complex_Property_Attribute*[] attribs;
+    foreach (entry; entries)
+      if (!appendComplexProp(name, entry))
+        return false;
 
-    foreach (key, val; values)
-    {
-      attribs ~= new TagLib_Complex_Property_Attribute;
-      attribs[$ - 1].key = cast(char*)key.toStringz;
-      attribs[$ - 1].value = val.cVariant;
-    }
-
-    attribs ~= null; // null termination
-
-    return taglib_complex_property_set(_file, name.toStringz, attribs.ptr);
+    return true;
   }
 
   /**
    * Append complex property values.
    * Params:
    *   name = Key name of complex property to append to
-   *   values = Associative array of string keys and TagVariant structure values to append or null to clear
+   *   entry = Append an entry to a complex property
    * Returns: true on success, false otherwise
    */
-  bool appendComplexProp(string name, TagVariant[string] values)
+  bool appendComplexProp(string name, ComplexEntry entry)
   {
-    if (!_file)
+    if (!_file || entry.length == 0)
       return false;
 
-    if (values.length == 0)
+    auto attrs = new TagLib_Complex_Property_Attribute[entry.length];
+    auto attrPtrs = new TagLib_Complex_Property_Attribute*[](entry.length + 1);
+    size_t i;
+
+    foreach (key, val; entry)
     {
-      taglib_complex_property_set_append(_file, name.toStringz, null);
-      return true;
+      attrs[i].key = cast(char*)key.toStringz;
+      attrs[i].value = val.cVariant;
+      attrPtrs[i] = &attrs[i];
+      i++;
     }
 
-    TagLib_Complex_Property_Attribute*[] attribs;
+    return taglib_complex_property_set_append(_file, name.toStringz, attrPtrs.ptr);
+  }
 
-    foreach (key, val; values)
-    {
-      attribs ~= new TagLib_Complex_Property_Attribute;
-      attribs[$ - 1].key = cast(char*)key.toStringz;
-      attribs[$ - 1].value = val.cVariant;
-    }
-
-    attribs ~= null; // null termination
-
-    return taglib_complex_property_set_append(_file, name.toStringz, attribs.ptr);
+  /**
+   * Clear a complex property.
+   * Params:
+   *   name = Key name of complex property to clear
+   * Returns: true on success, false otherwise
+   */
+  bool clearComplexProp(string name)
+  {
+    return setComplexProp(name, []);
   }
 
   /**
@@ -547,7 +635,7 @@ class TagFile
    *
    * Returns: The Tag or null if tag file not open
    */
-  @property TagLib_Tag* tag()
+  private TagLib_Tag* tag()
   {
     if (!_tag && _file)
       _tag = taglib_file_tag(_file); // Gets freed when _file does
@@ -562,7 +650,7 @@ class TagFile
    *
    * Returns: Audio properties structure pointer or null if tag file not open
    */
-  @property const(TagLib_AudioProperties)* audioProps()
+  private const(TagLib_AudioProperties)* audioProps()
   {
     if (!_audioProps && _file)
       _audioProps = taglib_file_audioproperties(_file); // Gets freed when _file does

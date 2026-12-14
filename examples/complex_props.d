@@ -27,16 +27,21 @@ void main(string[] args)
 
     writeln("Complex properties for file '" ~ filename ~ "'");
 
-    auto complexValues = tagFile.getComplexPropValues;
+    auto complexValues = tagFile.complexPropValues;
 
     foreach (mapName; complexValues.keys.array.sort) // Loop over each of the complex value maps sorted by map key name
     {
-      auto complexMap = complexValues[mapName];
+      auto entryArray = complexValues[mapName];
 
       writeln("Complex property: ", mapName);
 
-      foreach (k, v; complexMap) // Loop over the key/value pairs in the map
-        writeln("  ", k, ": ", v);
+      foreach (i, entry; entryArray)
+      {
+        writeln ("  Entry ", i, ":");
+
+        foreach (k, v; entry) // Loop over the key/value pairs in the map
+          writeln("    ", k, ": ", v);
+      }
     }
 
     writeln;

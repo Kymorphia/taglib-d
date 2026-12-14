@@ -57,7 +57,7 @@ struct TagVariant
         set(getVariant!(string[])(variant));
         break;
       case ByteVector:
-        set(getVariant!(byte[])(variant));
+        set(getVariant!(ubyte[])(variant));
         break;
       default: // Void or unknown
         break;
@@ -173,9 +173,9 @@ struct TagVariant
   }
 
   /// Convenience method to get a byte array from a TagVariant
-  byte[] getByteArray()
+  ubyte[] getByteArray()
   {
-    return get!(byte[]);
+    return get!(ubyte[]);
   }
 
   TagLib_Variant cVariant;
@@ -244,14 +244,14 @@ T getVariant(T)(ref const(TagLib_Variant) variant)
 
     return strList;
   }
-  else static if (is(T == byte[]))
+  else static if (is(T == ubyte[]))
   {
     enforce!ConvException(variant.type == VariantType.ByteVector, "getVariant: " ~ T.stringof
       ~ " cannot be used to get VariantType." ~ variant.type.to!string);
-    return (cast(byte*)variant.byteVectorValue)[0 .. variant.size].dup;
+    return (cast(ubyte*)variant.byteVectorValue)[0 .. variant.size].dup;
   }
   else
-    assert(0, "Unsupported type " ~ T.stringof ~ " in Value.set");    
+    static assert(0, "Unsupported type " ~ T.stringof ~ " in getVariant");    
 }
 
 /**
@@ -300,7 +300,7 @@ void setVariant(T)(ref TagLib_Variant variant, T val)
   }
   else static if (is(T == string[]))
   {
-    auto strList = new char*[](val.length);
+    auto strList = new char*[](val.length + 1); // +1 for null terminator
 
     foreach (i, s; val)
       strList[i] = cast(char*)s.toStringz;
@@ -308,12 +308,12 @@ void setVariant(T)(ref TagLib_Variant variant, T val)
     variant.type = VariantType.StringList;
     variant.stringListValue = strList.ptr;
   }
-  else static if (is(T == byte[]))
+  else static if (is(T == ubyte[]))
   {
     variant.type = VariantType.ByteVector;
     variant.size = cast(uint)val.length;
-    variant.byteVectorValue = cast(char*)val.ptr;
+    variant.byteVectorValue = cast(char*)val.dup.ptr;
   }
   else
-    assert(0, "Unsupported type " ~ T.stringof ~ " in setVariant");    
+    static assert(0, "Unsupported type " ~ T.stringof ~ " in setVariant");    
 }

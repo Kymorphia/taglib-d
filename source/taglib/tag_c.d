@@ -4,6 +4,12 @@ module taglib.tag_c;
  * This file was ported to D from TagLib v2.0.2.
  * Ported by: Element Green <element@kymorphia.com>
  * 2025-05-10
+ *
+ * Updated to v2.3.2
+ * 2026-12-13
+ * Changes:
+ *   Add TagLib_File_Type.MATROSKA
+ *   Add taglib_file_new_wchar and taglib_file_new_type_wchar for Windows
  */
 
 /*
@@ -110,7 +116,8 @@ enum TagLib_File_Type
   Opus,
   DSF,
   DSDIFF,
-  SHORTEN
+  SHORTEN,
+  MATROSKA,
 }
 
 /**
@@ -127,6 +134,27 @@ extern(C) TagLib_File* taglib_file_new(const(char)* filename);
  * the type, it will use the one specified by type.
  */
 extern(C) TagLib_File* taglib_file_new_type(const(char)* filename, TagLib_File_Type type);
+
+version (Windows)
+{
+  import core.stdc.stddef : wchar_t;
+
+  /**
+   * Creates a TagLib file based on filename (Windows wchar_t).  TagLib will try to guess the file
+   * type.
+   *
+   * Returns: null if the file type cannot be determined or the file cannot
+   * be opened.
+   */
+  extern(C) TagLib_File* taglib_file_new_wchar(const(wchar_t)* filename);
+
+
+  /**
+   * Creates a TagLib file based on filename (Windows wchar_t).  Rather than attempting to guess
+   * the type, it will use the one specified by type.
+   */
+  extern(C) TagLib_File* taglib_file_new_type_wchar(const(wchar_t)* filename, TagLib_File_Type type);
+}
 
 /**
  * Creates a TagLib file from a stream.

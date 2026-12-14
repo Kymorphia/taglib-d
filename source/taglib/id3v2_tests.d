@@ -82,7 +82,7 @@ version (unittest)
 
     auto reread = new TagFile(path);
     scope(exit) reread.close;
-    assert(reread.getProp("TITLE") == ["Test Title"], "Title of " ~ name ~ " was not saved");
+    assert(reread.prop("TITLE") == ["Test Title"], "Title of " ~ name ~ " was not saved");
 
     return id3HeaderVersion(cast(const(ubyte)[])read(path));
   }

@@ -52,7 +52,7 @@ void printProps(string filename)
 
   writeln("Named properties for file '", filename, "'");
 
-  auto propValues = tagFile.getPropValues;
+  auto propValues = tagFile.propValues;
   auto maxKeyLength = reduce!(max)(0L, propValues.keys.map!(x => x.length)); // Get maximum width of all key names
 
   propValues.keys.array.sort // Sort the named property keys
