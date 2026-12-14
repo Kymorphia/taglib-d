@@ -2,6 +2,9 @@ module taglib.tag_file;
 
 import std.string : fromStringz, toStringz;
 
+version (Windows)
+  import std.utf : toUTF16z;
+
 import taglib.tag_c;
 import taglib.tag_variant;
 
@@ -26,15 +29,12 @@ class TagFile
   /**
    * Create a TagFile from a filename. The file type will be guessed by TagLib.
    * Params:
-   *   filename = The name of the file
+   *   filename = The name of the file (UTF-8, it is converted to UTF-16 on Windows)
    */
   this(string filename)
   {
-    version(Windows)
-    {
-      import std.utf : toUTF16z;
+    version (Windows)
       _file = taglib_file_new_wchar(filename.toUTF16z);
-    }
     else
       _file = taglib_file_new(filename.toStringz);
   }
@@ -42,16 +42,13 @@ class TagFile
   /**
    * Create a TagFile from a filename. Rather than trying to guess the type it will use the one specified.
    * Params:
-   *   filename = The name of the file
+   *   filename = The name of the file (UTF-8, it is converted to UTF-16 on Windows)
    *   type = The file type to use
    */
   this(string filename, FileType type)
   {
-    version(Windows)
-    {
-      import std.utf : toUTF16z;
-      _file = taglib_file_new_wchar(filename.toUTF16z, type);
-    }
+    version (Windows)
+      _file = taglib_file_new_type_wchar(filename.toUTF16z, type);
     else
       _file = taglib_file_new_type(filename.toStringz, type);
   }
@@ -65,48 +62,6 @@ class TagFile
   {
     _ioStream = taglib_memory_iostream_new(cast(char*)data.ptr, cast(uint)data.length);
     _file = taglib_file_new_iostream(_ioStream);
-  }
-
-  version (Windows)
-  {
-    import core.stdc.wchar_ : wchar_t;
-
-    /**
-    * Create a TagFile from a filename. The file type will be guessed by TagLib.
-    * Params:
-    *   filename = The name of the file
-    */
-    this(wchar_t[] filename)
-    {
-      _file = taglib_file_new(filename.toStringz);
-    }
-
-    /**
-    * Create a TagFile from a filename. Rather than trying to guess the type it will use the one specified.
-    * Params:
-    *   filename = The name of the file
-    *   type = The file type to use
-    */
-    this(string filename, FileType type)
-    {
-      _file = taglib_file_new_type(filename.toStringz, type);
-    }
-
-    /**
-    * Creates a TagLib file based on filename (Windows wchar_t).  TagLib will try to guess the file
-    * type.
-    *
-    * Returns: null if the file type cannot be determined or the file cannot
-    * be opened.
-    */
-    extern(C) TagLib_File* taglib_file_new_wchar(const(wchar_t)* filename);
-
-
-    /**
-    * Creates a TagLib file based on filename (Windows wchar_t).  Rather than attempting to guess
-    * the type, it will use the one specified by type.
-    */
-    extern(C) TagLib_File* taglib_file_new_type_wchar(const(wchar_t)* filename, TagLib_File_Type type);
   }
 
   ~this()
