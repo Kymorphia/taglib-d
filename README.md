@@ -159,6 +159,17 @@ ID3v2.3 has some limits compared to ID3v2.4. Multiple values for a field (such a
 separated by a null character and not all players show them, the time of day in a date is not saved, and some
 v2.4 only information is dropped.
 
+#### File type and tag types
+
+The `TagFile.fileType` property returns the type of the file (a `FileType` value such as `FileType.MPEG` for MP3
+files or `FileType.FLAC` for FLAC files), or `cast(FileType) -1` if the type is not known or the file could not be read.
+
+The `TagFile.tagTypes` property returns the types of the tags stored in the file as a combination of `TagTypes` flags,
+for example `TagTypes.Id3v2 | TagTypes.Id3v1` for an MP3 file which has both, or `TagTypes.None` if it has no tags.
+Together with `id3Version` this can be used to show which tag format a file uses. Formats whose tag is always present
+(MP4, ASF and the Ogg formats) only report it when it is not empty. Read it before changing tags if the stored state
+matters.
+
 ## Examples
 
 Examples can be found in the [examples directory](examples/).

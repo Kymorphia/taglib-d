@@ -19,6 +19,21 @@ enum TagFileId3Ver
   V4 = 4, /// ID3v2.4, the TagLib default
 }
 
+/// Types of tags which a file can contain, used as flags by TagFile.tagTypes()
+enum TagTypes : uint
+{
+  None = 0, /// No tags
+  Id3v1 = 1 << 0, /// ID3v1 tag
+  Id3v2 = 1 << 1, /// ID3v2 tag
+  Ape = 1 << 2, /// APE tag
+  XiphComment = 1 << 3, /// Xiph comment (Vorbis comment), used by FLAC and the Ogg formats
+  Mp4 = 1 << 4, /// MP4 tag (iTunes style metadata)
+  Asf = 1 << 5, /// ASF tag (Windows Media)
+  Info = 1 << 6, /// RIFF INFO tag, used by WAV files
+  DsdiffDiin = 1 << 7, /// DSDIFF edited master information (DIIN) tag
+  Mod = 1 << 8, /// Module tag (title and comment of MOD, IT, S3M and XM files)
+}
+
 shared static this()
 {
   taglib_set_string_management_enabled(false);
@@ -574,6 +589,26 @@ class TagFile
   @property uint id3Version()
   {
     return _file ? taglib_file_id3v2_version(_file) : 0;
+  }
+
+  /**
+   * Get the type of the file, such as FileType.MPEG for MP3 files or FileType.FLAC for FLAC files.
+   * Returns: The file type, or cast(FileType) -1 if the type is not known, the file could not be read, or it is not open
+   */
+  @property FileType fileType()
+  {
+    return _file ? cast(FileType) taglib_file_type(_file) : cast(FileType) -1;
+  }
+
+  /**
+   * Get the types of the tags stored in the file, as a combination of TagTypes flags. For example an MP3 file with an
+   * ID3v2 and an ID3v1 tag returns TagTypes.Id3v2 | TagTypes.Id3v1. Formats whose tag is always present (MP4, ASF and
+   * the Ogg formats) only report it when it is not empty. Read it before changing tags if the stored state matters.
+   * Returns: The tag type flags, or TagTypes.None if the file has no tags, could not be read, or is not open
+   */
+  @property TagTypes tagTypes()
+  {
+    return _file ? cast(TagTypes) taglib_file_tag_types(_file) : TagTypes.None;
   }
 
   /**

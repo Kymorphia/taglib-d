@@ -211,6 +211,18 @@ extern(C) bool taglib_file_save_id3v2(TagLib_File* file, int version_);
  */
 extern(C) uint taglib_file_id3v2_version(const(TagLib_File)* file);
 
+/**
+ * Returns the type of the file, or -1 if the file is invalid or its type is not known. -1 is not one of the
+ * TagLib_File_Type values. This is provided by taglib_extra.cpp, it is not part of the TagLib C API.
+ */
+extern(C) int taglib_file_type(const(TagLib_File)* file);
+
+/**
+ * Returns the types of the tags stored in the file, as a combination of TagTypes bits (see tag_file.d), or 0 if the
+ * file has no tags or is invalid. This is provided by taglib_extra.cpp, it is not part of the TagLib C API.
+ */
+extern(C) uint taglib_file_tag_types(const(TagLib_File)* file);
+
 /******************************************************************************
  * Tag API
  ******************************************************************************/
