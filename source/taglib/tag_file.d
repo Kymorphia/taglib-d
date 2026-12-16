@@ -12,9 +12,11 @@ alias FileType = TagLib_File_Type; /// File type enum
 /// One entry of a complex property, a map of attribute names to TagVariant values (a picture has several)
 alias ComplexEntry = TagVariant[string];
 
-/// ID3 tag version to use when saving
-enum TagFileId3Ver
+/// ID3 tag version
+enum Id3v2Ver
 {
+  None = 0, /// No ID3v2 tag (saving uses the default ID3v2.4)
+  V2 = 2, /// ID3v2.2, read only (saving upgrades it to ID3v2.3)
   V3 = 3, /// ID3v2.3, understood by the widest range of players and devices
   V4 = 4, /// ID3v2.4, the TagLib default
 }
@@ -555,7 +557,7 @@ class TagFile
   }
 
   /**
-   * Saves the file to disk. ID3 tags (MP3, WAV, AIFF, etc) are written as ID3v2.4. Use save(TagFileId3Ver) to write
+   * Saves the file to disk. ID3 tags (MP3, WAV, AIFF, etc) are written as ID3v2.4. Use save(Id3v2Ver) to write
    * ID3v2.3 tags instead.
    * Returns: true on success, false otherwise
    */
@@ -572,23 +574,28 @@ class TagFile
    * separated by a null character and not all players show them, the time of day in a date is not saved, and some
    * v2.4 only information is dropped.
    *
+   * Specifying Id3v2Ver.V2 or Id3v2Ver.V3 will use Id3v2Ver.V3.
+   * Any other value will use Id3v2Ver.V4.
+   *
    * Params:
    *   id3Ver = ID3 tag version to write
    * Returns: true on success, false otherwise
    */
-  bool save(TagFileId3Ver id3Ver)
+  bool save(Id3v2Ver id3Ver)
   {
-    return _file ? taglib_file_save_id3v2(_file, id3Ver) : false;
+    if (!_file) return false;
+    id3Ver = (id3Ver == Id3v2Ver.V2 || id3Ver == Id3v2Ver.V3) ? Id3v2Ver.V3 : Id3v2Ver.V4;
+    return taglib_file_save_id3v2(_file, id3Ver);
   }
 
   /**
    * Get the version of the ID3v2 tag stored in the file. Read it before changing tags, so that a file can be saved
    * with the same version it was loaded with, since a newly created ID3v2 tag is version 4.
-   * Returns: 3 or 4, or 0 if the file has no ID3v2 tag, its format does not use them, or it is not open
+   * Returns: The ID3 tag version or Id3v2Ver.None if file does not have an ID3 v2 tag or file is not open
    */
-  @property uint id3Version()
+  @property Id3v2Ver id3Version()
   {
-    return _file ? taglib_file_id3v2_version(_file) : 0;
+    return _file ? cast(Id3v2Ver)taglib_file_id3v2_version(_file) : Id3v2Ver.None;
   }
 
   /**

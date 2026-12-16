@@ -145,10 +145,10 @@ When tags have been changed with TagFile setter methods, the changes can be save
 
 Formats which use ID3v2 tags (MP3, WAV, AIFF, DSF and DSDIFF) are saved with ID3v2.4 tags by default.
 To write ID3v2.3 tags, which are understood by a wider range of players and devices, pass a
-`TagFileId3Ver` to `TagFile.save`:
+`Id3v2Ver` to `TagFile.save`:
 
 ```d
-tagFile.save(TagFileId3Ver.V3);
+tagFile.save(Id3v2Ver.V3);
 ```
 
 The `TagFile.id3Version` property returns the version of the ID3v2 tag stored in a file (3 or 4, or 0 if there is

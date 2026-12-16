@@ -98,8 +98,8 @@ version (unittest)
     foreach (ext, data; formats)
     {
       assert(saveTestFile(dir, "plain." ~ ext, data, (f) => f.save) == 4, "Plain save of " ~ ext ~ " should be v2.4");
-      assert(saveTestFile(dir, "v3." ~ ext, data, (f) => f.save(TagFileId3Ver.V3)) == 3, ext ~ " should be saved as v2.3");
-      assert(saveTestFile(dir, "v4." ~ ext, data, (f) => f.save(TagFileId3Ver.V4)) == 4, ext ~ " should be saved as v2.4");
+      assert(saveTestFile(dir, "v3." ~ ext, data, (f) => f.save(Id3v2Ver.V3)) == 3, ext ~ " should be saved as v2.3");
+      assert(saveTestFile(dir, "v4." ~ ext, data, (f) => f.save(Id3v2Ver.V4)) == 4, ext ~ " should be saved as v2.4");
     }
   }
 
@@ -116,19 +116,19 @@ version (unittest)
     assert(tagFile.isValid);
     assert(tagFile.id3Version == 0, "A file with no ID3v2 tag should report version 0");
     tagFile.setProp("TITLE", "Title");
-    assert(tagFile.save(TagFileId3Ver.V3));
+    assert(tagFile.save(Id3v2Ver.V3));
     tagFile.close;
     assert(tagFile.id3Version == 0, "A closed file should report version 0");
 
     tagFile = new TagFile(path);
     assert(tagFile.id3Version == 3);
     tagFile.setProp("TITLE", "Title 2");
-    assert(tagFile.save(cast(TagFileId3Ver)tagFile.id3Version)); // Preserve the existing version
+    assert(tagFile.save(cast(Id3v2Ver)tagFile.id3Version)); // Preserve the existing version
     tagFile.close;
 
     tagFile = new TagFile(path);
     assert(tagFile.id3Version == 3, "Saving with the existing version should keep it");
-    assert(tagFile.save(TagFileId3Ver.V4));
+    assert(tagFile.save(Id3v2Ver.V4));
     tagFile.close;
 
     tagFile = new TagFile(path);

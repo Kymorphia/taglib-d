@@ -56,7 +56,7 @@ version (unittest)
       assert(tagFile.title is null && tagFile.year == 0 && tagFile.length == 0);
       assert(tagFile.prop("TITLE").length == 0 && tagFile.propKeys.length == 0);
       assert(tagFile.complexProp("PICTURE").length == 0 && tagFile.complexPropKeys.length == 0);
-      assert(!tagFile.save && !tagFile.save(TagFileId3Ver.V3) && tagFile.id3Version == 0);
+      assert(!tagFile.save && !tagFile.save(Id3v2Ver.V3) && tagFile.id3Version == 0);
       tagFile.title = "Ignored";
       tagFile.setProp("ARTIST", "Ignored");
       assert(!tagFile.setComplexProp("PICTURE", [picture("a", "Other", [1])]));

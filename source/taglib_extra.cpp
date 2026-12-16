@@ -74,7 +74,7 @@ bool hasContent(const Tag *tag)
 // C++ exceptions must not cross into D, so every function catches everything and reports failure instead.
 extern "C" {
 
-// Get the major version (3 or 4) of the ID3v2 tag stored in a file, or 0 if it has none (or the format has no ID3v2).
+// Get the major version (2, 3, or 4) of the ID3v2 tag stored in a file, or 0 if it has none (or the format has no ID3v2).
 // Call this before changing tags, since a tag created in memory is always version 4.
 unsigned int taglib_file_id3v2_version(const TagLib_File *file)
 {

@@ -156,7 +156,7 @@ version (unittest)
 
       // ID3v2.4
       f.setProp("TITLE", "Title");
-      assert(f.save(TagFileId3Ver.V4));
+      assert(f.save(Id3v2Ver.V4));
       f.close;
       stripId3v1(buildPath(dir, "none.mp3")); // TagLib also writes an ID3v1 tag when saving
       f = new TagFile(buildPath(dir, "none.mp3"));
@@ -169,7 +169,7 @@ version (unittest)
       // ID3v2.3
       f = openFile(dir, "v23.mp3", mp3Data);
       f.setProp("TITLE", "Title");
-      assert(f.save(TagFileId3Ver.V3));
+      assert(f.save(Id3v2Ver.V3));
       f.close;
       stripId3v1(buildPath(dir, "v23.mp3"));
       f = new TagFile(buildPath(dir, "v23.mp3"));
